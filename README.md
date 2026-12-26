@@ -1,14 +1,14 @@
 # status-bar
 
-A vertical GTK4 status bar for Hyprland written in TypeScript with AGS.
+A horizontal GTK4 status bar for Hyprland written in TypeScript with AGS.
 
-The bar attaches to the right edge of every connected monitor with exclusive window layering. It shows Hyprland workspaces at the top and rotated Gemini weekly quota, date, and time labels at the bottom.
+The bar attaches to the top edge of every connected monitor with exclusive window layering. It shows Hyprland workspaces on the left and the Gemini weekly quota, date, and time labels on the right.
 
 ## Widgets
 
 - **Hyprland workspaces.** Subscribes to `AstalHyprland` and renders buttons for workspaces with positive IDs in ascending order. Clicking a button runs `hyprctl dispatch hl.dsp.focus({ workspace = <id> })`, and the focused workspace gets the `.current` CSS class.
 - **Gemini weekly quota.** Polls `agy usage --json` every 5 minutes and reads the `gemini-weekly` bucket from `command.data.groups`. It clamps `remaining_fraction` between 0 and 1, rounds to a whole percentage, and hides the label until the command returns a value.
-- **Date and time.** Polls the local clock every 1000 ms and formats the date as `Day DD Mon` above `HH:MM`. `RotatedLabel` draws text rotated 90 degrees clockwise inside a GTK `drawingarea` using `PangoCairo`.
+- **Date and time.** Polls the local clock every 1000 ms and formats the date as `Day DD Mon` beside `HH:MM` using GTK `<label>` widgets.
 
 ## Requirements
 
@@ -54,14 +54,14 @@ ags run -d .
 
 ## Configuration and styling
 
-Edit [widget/Bar.tsx](widget/Bar.tsx) to adjust polling intervals, `TOP | RIGHT | BOTTOM` window anchoring, or widget layout. Edit [style.scss](style.scss) to change the `#000000` background, `#c0c0c0` border and foreground colors, `Noto Sans` font, or `12px 8px` panel padding. Workspace buttons invert to `#c0c0c0` background and `#000000` text on hover, focus, active, checked, and `.current` states.
+Edit [widget/Bar.tsx](widget/Bar.tsx) to adjust polling intervals, `TOP | LEFT | RIGHT` window anchoring, or widget layout. Edit [style.scss](style.scss) to change the `#000000` background, `#c0c0c0` border and foreground colors, `Noto Sans` font, or `8px 12px` panel padding. Workspace buttons invert to `#c0c0c0` background and `#000000` text on hover, focus, active, checked, and `.current` states.
 
 ## Project structure
 
 | File | Purpose |
 | --- | --- |
 | [app.ts](app.ts) | Entry point that loads `style.scss` and mounts `Bar` on each monitor. |
-| [widget/Bar.tsx](widget/Bar.tsx) | Panel window and `Workspaces`, `GeminiUsage`, `Clock`, and `RotatedLabel` components. |
+| [widget/Bar.tsx](widget/Bar.tsx) | Panel window and `Workspaces`, `GeminiUsage`, and `Clock` components. |
 | [style.scss](style.scss) | GTK4 styles for `window.Bar`, `.Panel`, labels, and workspace buttons. |
 | [env.d.ts](env.d.ts) | TypeScript module declarations for `.scss`, `.css`, `.blp`, `inline:*`, and `SRC`. |
 | [tsconfig.json](tsconfig.json) | Strict TypeScript configuration targeting ES2020 with the `ags/gtk4` JSX runtime. |

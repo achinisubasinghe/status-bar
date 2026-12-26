@@ -1,11 +1,10 @@
 import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { Accessor, createBinding, For, onCleanup } from "ags"
+import { createBinding, For } from "ags"
 import { execAsync } from "ags/process"
 import { createPoll } from "ags/time"
 import GLib from "gi://GLib?version=2.0"
 import Hyprland from "gi://AstalHyprland"
-import PangoCairo from "gi://PangoCairo"
 
 const USAGE_POLL_INTERVAL_MS = 5 * 60 * 1000
 const AGY_BIN =
@@ -92,55 +91,6 @@ function formatTime() {
   return `${hours}:${minutes}`
 }
 
-function RotatedLabel({
-  class: className,
-  label,
-  visible = true,
-}: {
-  class?: string
-  label: string | Accessor<string>
-  visible?: boolean | Accessor<boolean>
-}) {
-  const getText = () => (typeof label === "string" ? label : label.get())
-
-  return (
-    <drawingarea
-      class={className}
-      visible={visible}
-      hexpand={false}
-      vexpand={false}
-      halign={Gtk.Align.CENTER}
-      $={(self) => {
-        function sync() {
-          const layout = self.create_pango_layout(getText())
-          const [w, h] = layout.get_pixel_size()
-          self.set_content_width(h + 4)
-          self.set_content_height(w)
-          self.queue_draw()
-        }
-
-        sync()
-        self.connect("realize", sync)
-
-        if (typeof label !== "string") {
-          const unsub = label.subscribe(sync)
-          onCleanup(unsub)
-        }
-
-        self.set_draw_func((_area, cr, width, height) => {
-          const layout = self.create_pango_layout(getText())
-          const [w, h] = layout.get_pixel_size()
-          const color = self.get_color()
-          cr.setSourceRGBA(color.red, color.green, color.blue, color.alpha)
-          cr.translate((width + h) / 2 + 1.5, Math.max(0, (height - w) / 2))
-          cr.rotate(Math.PI / 2)
-          PangoCairo.show_layout(cr, layout)
-        })
-      }}
-    />
-  )
-}
-
 function Workspaces() {
   const hypr = Hyprland.get_default()
 
@@ -148,8 +98,8 @@ function Workspaces() {
     return (
       <box
         class="Workspaces"
-        orientation={Gtk.Orientation.VERTICAL}
-        halign={Gtk.Align.CENTER}
+        orientation={Gtk.Orientation.HORIZONTAL}
+        valign={Gtk.Align.CENTER}
       />
     )
   }
@@ -163,8 +113,8 @@ function Workspaces() {
   return (
     <box
       class="Workspaces"
-      orientation={Gtk.Orientation.VERTICAL}
-      halign={Gtk.Align.CENTER}
+      orientation={Gtk.Orientation.HORIZONTAL}
+      valign={Gtk.Align.CENTER}
     >
       <For each={workspaces} id={(ws) => ws.id}>
         {(ws) => (
@@ -172,7 +122,7 @@ function Workspaces() {
             class={focusedId((id) => (id === ws.id ? "current" : ""))}
             canFocus={false}
             focusOnClick={false}
-            halign={Gtk.Align.CENTER}
+            valign={Gtk.Align.CENTER}
             onClicked={() =>
               execAsync([
                 "hyprctl",
@@ -191,10 +141,11 @@ function Workspaces() {
 
 function GeminiUsage() {
   return (
-    <RotatedLabel
+    <label
       class="Usage"
       label={geminiWeeklyUsage}
       visible={geminiWeeklyUsage((value) => value.length > 0)}
+      valign={Gtk.Align.CENTER}
     />
   )
 }
@@ -206,18 +157,18 @@ function Clock() {
   return (
     <box
       class="Clock"
-      orientation={Gtk.Orientation.VERTICAL}
+      orientation={Gtk.Orientation.HORIZONTAL}
       spacing={8}
-      halign={Gtk.Align.CENTER}
+      valign={Gtk.Align.CENTER}
     >
-      <RotatedLabel class="Date" label={date} />
-      <RotatedLabel class="Time" label={time} />
+      <label class="Date" label={date} valign={Gtk.Align.CENTER} />
+      <label class="Time" label={time} valign={Gtk.Align.CENTER} />
     </box>
   )
 }
 
 export default function Bar(gdkmonitor: Gdk.Monitor) {
-  const { TOP, RIGHT, BOTTOM } = Astal.WindowAnchor
+  const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
 
   return (
     <window
@@ -227,29 +178,29 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
       namespace="bar"
       gdkmonitor={gdkmonitor}
       exclusivity={Astal.Exclusivity.EXCLUSIVE}
-      anchor={TOP | RIGHT | BOTTOM}
+      anchor={TOP | LEFT | RIGHT}
       application={app}
     >
       <centerbox
         class="Panel"
-        orientation={Gtk.Orientation.VERTICAL}
+        orientation={Gtk.Orientation.HORIZONTAL}
         cssName="centerbox"
       >
         <box
           $type="start"
           class="Start"
-          orientation={Gtk.Orientation.VERTICAL}
-          halign={Gtk.Align.CENTER}
+          orientation={Gtk.Orientation.HORIZONTAL}
+          valign={Gtk.Align.CENTER}
         >
           <Workspaces />
         </box>
-        <box $type="center" vexpand />
+        <box $type="center" hexpand />
         <box
           $type="end"
           class="End"
-          orientation={Gtk.Orientation.VERTICAL}
+          orientation={Gtk.Orientation.HORIZONTAL}
           spacing={8}
-          halign={Gtk.Align.CENTER}
+          valign={Gtk.Align.CENTER}
         >
           <GeminiUsage />
           <Clock />
